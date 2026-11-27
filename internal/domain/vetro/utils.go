@@ -3,6 +3,8 @@ package vetro
 import (
 	"os"
 	"strings"
+
+	"vetro/internal/domain/vetro/metadata"
 )
 
 const gtkClassPrefix = "Gtk"
@@ -99,7 +101,17 @@ func qualifyGtkClassName(name string) string {
 		if otherSuffixMatch != "" {
 			return otherSuffixMatch
 		}
+		if gtkLoaded(MetadataManager.Metadata.Classes) {
+			if _, ok := MetadataManager.Metadata.Classes[gtkClassPrefix+name]; !ok {
+				return name
+			}
+		}
 	}
 
 	return gtkClassPrefix + name
+}
+
+func gtkLoaded(classes map[string]*metadata.ClassMetadata) bool {
+	_, ok := classes[gtkClassPrefix+"Widget"]
+	return ok
 }
