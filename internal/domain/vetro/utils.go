@@ -111,6 +111,23 @@ func qualifyGtkClassName(name string) string {
 	return gtkClassPrefix + name
 }
 
+// qualifyTemplateParent resolves the parent of a template. GtkBuilder needs
+// a registered type name there, so without the GTK GIR to confirm a short
+// name the parent is kept as written instead of being given the Gtk prefix.
+func qualifyTemplateParent(name string) string {
+	if MetadataManager != nil && MetadataManager.Metadata != nil &&
+		gtkLoaded(MetadataManager.Metadata.Classes) {
+		return qualifyGtkClassName(name)
+	}
+	qualified := qualifyGtkClassName(name)
+	if MetadataManager != nil && MetadataManager.Metadata != nil {
+		if _, ok := MetadataManager.Metadata.Classes[qualified]; ok {
+			return qualified
+		}
+	}
+	return name
+}
+
 func gtkLoaded(classes map[string]*metadata.ClassMetadata) bool {
 	_, ok := classes[gtkClassPrefix+"Widget"]
 	return ok

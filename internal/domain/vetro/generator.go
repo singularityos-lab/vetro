@@ -170,7 +170,7 @@ func (g *Generator) generateNode(b *strings.Builder, node *ComponentNode, indent
 		}
 		if v, ok := props["parent"]; ok {
 			delete(props, "parent")
-			templateParent = qualifyGtkClassName(fmt.Sprintf("%v", v))
+			templateParent = qualifyTemplateParent(fmt.Sprintf("%v", v))
 		}
 		fmt.Fprintf(b, "%s<template class=\"%s\" parent=\"%s\">\n", indentStr, templateClass, templateParent)
 		for _, child := range node.Children {

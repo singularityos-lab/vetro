@@ -53,3 +53,18 @@ func TestTemplateParentWithoutItsGIR(t *testing.T) {
 		t.Fatalf("missing %s in\n%s", want, out)
 	}
 }
+
+func TestTemplateParentWithoutAnyGIR(t *testing.T) {
+	saved := MetadataManager
+	t.Cleanup(func() { MetadataManager = saved })
+	MetadataManager = &metadata.Manager{Metadata: &metadata.Metadata{Classes: map[string]*metadata.ClassMetadata{}}}
+	cases := map[string]string{
+		"SingularityWidgetsWindow": "SingularityWidgetsWindow",
+		"GtkBox":                   "GtkBox",
+	}
+	for in, want := range cases {
+		if got := qualifyTemplateParent(in); got != want {
+			t.Errorf("qualifyTemplateParent(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
