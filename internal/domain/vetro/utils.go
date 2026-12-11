@@ -8,6 +8,7 @@ import (
 )
 
 const gtkClassPrefix = "Gtk"
+const sitClassPrefix = "Sit"
 
 // isCamelSuffix reports whether fullName ends with name at a CamelCase word
 // boundary, i.e. name begins a new capitalised component of fullName (so
@@ -38,97 +39,67 @@ func WriteFile(path string, content string) error {
 	return os.WriteFile(path, []byte(content), 0644)
 }
 
-func qualifyGtkClassName(name string) string {
-	if strings.HasPrefix(name, gtkClassPrefix) {
+func classMetadata() map[string]*metadata.ClassMetadata {
+	if MetadataManager == nil || MetadataManager.Metadata == nil {
+		return nil
+	}
+	return MetadataManager.Metadata.Classes
+}
+
+func toolkitPrefix(classes map[string]*metadata.ClassMetadata) string {
+	if _, ok := classes[sitClassPrefix+"Widget"]; ok {
+		return sitClassPrefix
+	}
+	return gtkClassPrefix
+}
+
+func qualifyClassName(name string, fallback bool) string {
+	if namespace, short, ok := strings.Cut(name, "."); ok {
+		return namespace + short
+	}
+	classes := classMetadata()
+	if _, ok := classes[name]; ok {
 		return name
 	}
-
-	// If MetadataManager is loaded, search all namespaces for a class
-	// whose simple name matches (e.g. "TabBar" matches "SingularityTabBar")
-	if MetadataManager != nil && MetadataManager.Metadata != nil {
-		// Exact full match first (already qualified by caller)
-		if _, ok := MetadataManager.Metadata.Classes[name]; ok {
-			return name
-		}
-		// Search by simple name across all namespaces.
-		// Priority: (1) Gtk exact, (2) Singularity suffix, (3) other exact, (4) other suffix.
-		gtkMatch := ""
-		otherMatch := ""
-		singularitySuffixMatch := ""
-		otherSuffixMatch := ""
-
-		for fullName, class := range MetadataManager.Metadata.Classes {
-			simpleName := strings.TrimPrefix(fullName, class.Namespace)
-			isGtk := strings.HasPrefix(fullName, gtkClassPrefix)
-			isSingularity := strings.HasPrefix(fullName, "Singularity")
-
-			if simpleName == name {
-				if isGtk {
-					gtkMatch = fullName
-				} else if otherMatch == "" {
-					otherMatch = fullName
-				}
-			}
-			// Suffix match at a CamelCase boundary (catches sub-namespaced
-			// types, e.g. WidgetsToolBar for the short name ToolBar). When
-			// several classes share
-			// a suffix (e.g. Chip and CalendarEventChip both end in "Chip"),
-			// prefer the shortest full name: that is the most exact match, and
-			// it is deterministic regardless of Go's random map order.
-			if simpleName != name && isCamelSuffix(fullName, name) {
-				if isSingularity {
-					if singularitySuffixMatch == "" || len(fullName) < len(singularitySuffixMatch) {
-						singularitySuffixMatch = fullName
-					}
-				} else if !isGtk {
-					if otherSuffixMatch == "" || len(fullName) < len(otherSuffixMatch) {
-						otherSuffixMatch = fullName
-					}
-				}
-			}
-		}
-
-		// Return in priority order
-		if gtkMatch != "" {
-			return gtkMatch
-		}
-		if singularitySuffixMatch != "" {
-			return singularitySuffixMatch
-		}
-		if otherMatch != "" {
-			return otherMatch
-		}
-		if otherSuffixMatch != "" {
-			return otherSuffixMatch
-		}
-		if gtkLoaded(MetadataManager.Metadata.Classes) {
-			if _, ok := MetadataManager.Metadata.Classes[gtkClassPrefix+name]; !ok {
-				return name
-			}
-		}
+	if strings.HasPrefix(name, gtkClassPrefix) || strings.HasPrefix(name, sitClassPrefix) {
+		return name
+	}
+	toolkit := toolkitPrefix(classes)
+	if _, ok := classes[toolkit+name]; ok {
+		return toolkit + name
 	}
 
-	return gtkClassPrefix + name
+	best, bestRank := "", 4
+	for fullName, class := range classes {
+		exact := strings.TrimPrefix(fullName, class.Namespace) == name
+		if !exact && (class.Namespace == toolkit || !isCamelSuffix(fullName, name)) {
+			continue
+		}
+		rank := 0
+		if class.Namespace != "Singularity" {
+			rank += 2
+		}
+		if !exact {
+			rank++
+		}
+		if rank < bestRank || (rank == bestRank &&
+			(len(fullName) < len(best) || (len(fullName) == len(best) && fullName < best))) {
+			best, bestRank = fullName, rank
+		}
+	}
+	if best != "" {
+		return best
+	}
+	if _, loaded := classes[toolkit+"Widget"]; loaded || !fallback {
+		return name
+	}
+	return toolkit + name
 }
 
-// qualifyTemplateParent resolves the parent of a template. GtkBuilder needs
-// a registered type name there, so without the GTK GIR to confirm a short
-// name the parent is kept as written instead of being given the Gtk prefix.
+func qualifyGtkClassName(name string) string {
+	return qualifyClassName(name, true)
+}
+
 func qualifyTemplateParent(name string) string {
-	if MetadataManager != nil && MetadataManager.Metadata != nil &&
-		gtkLoaded(MetadataManager.Metadata.Classes) {
-		return qualifyGtkClassName(name)
-	}
-	qualified := qualifyGtkClassName(name)
-	if MetadataManager != nil && MetadataManager.Metadata != nil {
-		if _, ok := MetadataManager.Metadata.Classes[qualified]; ok {
-			return qualified
-		}
-	}
-	return name
-}
-
-func gtkLoaded(classes map[string]*metadata.ClassMetadata) bool {
-	_, ok := classes[gtkClassPrefix+"Widget"]
-	return ok
+	return qualifyClassName(name, false)
 }

@@ -584,21 +584,8 @@ func (p *Parser) parseValue() (any, error) {
 func vetroToGtkClass(componentType string) string {
 	switch componentType {
 	case "VBox", "HBox", "Box":
-		return "GtkBox"
+		return toolkitPrefix(classMetadata()) + "Box"
 	default:
-		// Dotted namespace: "Singularity.TabBar" → search in metadata
-		if strings.Contains(componentType, ".") {
-			parts := strings.SplitN(componentType, ".", 2)
-			ns, simple := parts[0], parts[1]
-			// Try exact prefixed form first
-			full := ns + simple
-			if MetadataManager != nil && MetadataManager.Metadata != nil {
-				if _, ok := MetadataManager.Metadata.Classes[full]; ok {
-					return full
-				}
-			}
-			return full
-		}
 		return qualifyGtkClassName(componentType)
 	}
 }

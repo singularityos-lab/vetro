@@ -83,7 +83,7 @@ func (c *VetroCLI) Run() error {
 	if err != nil {
 		return err
 	}
-	// Explicit metadata wins over the system toolkit, including in the LSP.
+	// Explicit metadata wins within the selected toolkit, including in the LSP.
 	if c.Gir != "" {
 		if err := mm.LoadGtkMetadata(c.Gir, c.ForceGir); err != nil {
 			return fmt.Errorf("load GIR %s: %w", c.Gir, err)
@@ -93,12 +93,19 @@ func (c *VetroCLI) Run() error {
 	if girPath == "" {
 		girPath = os.Getenv("VETRO_GIR_PATH")
 	}
+	if girPath == "" {
+		if dataHome := os.Getenv("XDG_DATA_HOME"); dataHome != "" {
+			dir := filepath.Join(dataHome, "gir-1.0")
+			if _, err := os.Stat(dir); err == nil || !os.IsNotExist(err) {
+				girPath = dir
+			}
+		}
+	}
 	if girPath != "" {
 		if err := mm.LoadGIRPaths(filepath.SplitList(girPath), c.ForceGir); err != nil {
 			return err
 		}
-	}
-	if err := mm.LoadAllGIRs(c.ForceGir); err != nil {
+	} else if err := mm.LoadAllGIRs(c.ForceGir); err != nil {
 		return err
 	}
 	mm.ResolveInheritance()

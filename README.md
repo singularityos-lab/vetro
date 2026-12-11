@@ -44,11 +44,12 @@ For a local SIT build, select its GIR directories explicitly:
 ```
 
 The same option works with `--lsp`. `VETRO_GIR_PATH` provides the default when
-`--gir-path` is omitted. The first directory has priority over later directories
-and system metadata. `--gir` has priority over all directories. Missing, empty
-or malformed explicit metadata fails rather than silently using another toolkit.
-SIT retains the GTK namespaces and GtkBuilder format, so existing Vetro sources
-keep their widget names.
+`--gir-path` is omitted. If neither is set, Vetro uses
+`${XDG_DATA_HOME}/gir-1.0` when that directory exists. A selected directory list
+replaces system discovery, with the first directory taking priority.
+`--gir` has priority over all directories. Missing, empty or malformed
+explicit metadata is an error. When the Sit GIR is loaded, short widget names
+such as `Stack` resolve to their Sit types.
 
 GTK's build tree puts `Gtk-4.0.gir`, `Gdk-4.0.gir` and `Gsk-4.0.gir` together
 in `gtk/`. For an installed toolkit, use its `share/gir-1.0` directory. Separate

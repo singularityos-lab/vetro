@@ -74,16 +74,6 @@ func (g *Generator) generateStyle(b *strings.Builder, style StyleBlock, indent i
 	fmt.Fprintf(b, "%s</custom>\n", indentStr)
 }
 
-// getGtkClass returns the GTK class name for a Vetro component type.
-func (g *Generator) getGtkClass(componentType string) string {
-	switch componentType {
-	case "VBox", "HBox", "Box":
-		return "GtkBox"
-	default:
-		return vetroToGtkClass(componentType)
-	}
-}
-
 // convertPropertyName converts a Vetro property name to GTK property name.
 func (g *Generator) convertPropertyName(key string) string {
 	switch key {
@@ -138,7 +128,7 @@ func (g *Generator) xmlEscape(s string) string {
 
 func (g *Generator) generateNode(b *strings.Builder, node *ComponentNode, indent int) error {
 	indentStr := strings.Repeat(" ", indent)
-	class := g.getGtkClass(node.Type)
+	class := vetroToGtkClass(node.Type)
 
 	props := make(map[string]any)
 	maps.Copy(props, node.Properties)
@@ -202,7 +192,7 @@ func (g *Generator) generateNode(b *strings.Builder, node *ComponentNode, indent
 	if pt, ok := props["parentType"]; ok {
 		delete(props, "parentType")
 		parentType = fmt.Sprintf("%v", pt)
-		parentType = qualifyGtkClassName(parentType)
+		parentType = qualifyTemplateParent(parentType)
 	}
 
 	// Write the object/template opening tag
